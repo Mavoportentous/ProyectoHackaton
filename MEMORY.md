@@ -5,16 +5,17 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 
 ---
 
-## Estado actual (actualizado: jue 3 dic 2026, 20:25)
+## Estado actual (actualizado: lun 7 dic 2026, 21:20)
 
 | Área | Estado |
 |---|---|
-| Cuenta pey / API key | ⏳ Pendiente (Miguel) |
-| Registro de CLABE + validación de producción | ⏳ Pendiente (Miguel). **Ruta crítica: ~5 días hábiles** |
-| Registro en pey.build | ⏳ Pendiente (Miguel) |
-| Postulación en el Portal del hackatón | ⏳ Hacer el vie 4 (cierra el 10 dic, 23:59) |
+| Cuenta pey / API key | ✅ Cuenta creada en portal.mipey.mx. API key: por confirmar |
+| Registro de CLABE + validación de producción | 🟡 **Solicitud enviada el jue 3 dic.** Estado en el portal: *Pendiente*. Pey da máximo 5 días hábiles → activa **a más tardar el jue 10 dic**. Revisar el portal cada día; si el mar 8 sigue pendiente, escribir a pey / legal@pey.mx mencionando el hackatón |
+| Registro en pey.build | ✅ Hecho. Insignias Welcome, Crew e Ignition |
+| Postulación en el Portal del hackatón | ✅ **Proyecto creado el lun 7 dic** en pey.build, equipo **Maveitor** (individual: solo Miguel, que es el Representante). Título: "Pagado — caja de voz para tienditas (usa CoDi)". Camino al envío: 3 de 4 |
+| Envío del proyecto (paso 4 de 4 en pey.build) | ⏳ Vie 11 / sáb 12: "Ir a mis proyectos" y compartir los enlaces (demo, video, repo) |
 | Código base (scaffold + MVP) | ✅ Escrito; build, lint y 19 pruebas pasan |
-| Base de datos Neon | ⏳ Pendiente crear, pegar `DATABASE_URL` y correr `npm run db:push` (`SESSION_SECRET` y `APP_PIN` ya están en `.env.local`) |
+| Base de datos Neon | ✅ Proyecto `pagado` (`green-queen-72510692`, aws-us-east-1, Postgres 18). Tablas creadas con `db:push` |
 | Deploy en Vercel | ⏳ Pendiente |
 | Webhook registrado en el portal de pey | ⏳ Pendiente (requiere deploy + API key) |
 | Pruebas reales con $0.01 | ⏳ Pendiente (requiere CLABE activa) |
@@ -22,10 +23,10 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 | Entrega final | ⏳ Sáb 12 **antes del mediodía** (cierra 23:59) |
 
 ### Siguiente paso
-1. Mandar la solicitud de CLABE / producción en portal.mipey.mx (si no se hizo hoy).
-2. Vie 4: postular el proyecto en el Portal.
-3. Crear Neon, llenar `.env.local`, `npm run db:push`, primer deploy en Vercel.
-4. Script local que mande webhooks firmados al servidor para probar el flujo sin pey.
+1. Primer deploy en Vercel (copiar las variables de `.env.local`).
+2. Mientras la CLABE propia se activa: probar en producción con la **CLABE de prueba de pey** (`012180015826225713`, activa al instante, registrada con Register Bank Account; su `id` va como `bankAccountId`). Lo que se paga ahí no se devuelve: usar $0.01.
+3. Script local que mande webhooks firmados al servidor para probar el flujo sin pey.
+4. Revisar a diario el estado de la CLABE en el portal; cuando esté activa, cobro real de $0.01 con la cuenta propia.
 
 ---
 
@@ -106,6 +107,21 @@ npm run db:studio    # explorar la BD
 ---
 
 ## Bitácora de cambios
+
+### 2026-12-07 (lun, 21:42) — Postulación hecha
+- Se creó el proyecto en pey.build con el equipo Maveitor (título "Pagado — caja de voz para tienditas (usa CoDi)" y descripción corta de ~150 palabras). El portal marca 3 de 4 pasos: falta "Envía un proyecto", que es la entrega final.
+- Equipo individual: Miguel es el único integrante y el Representante. En la entrega, la lista de integrantes es solo él.
+- El portal muestra el hackatón del 14 nov al 15 dic 2026 y 1952 participantes.
+
+### 2026-12-07 (lun) — Estado de la CLABE
+- Se registra que la solicitud de CLABE / validación de producción **se envió el jue 3 dic** en portal.mipey.mx (Miguel lo confirmó con una captura del portal ese día). Estado: *Pendiente*; activación esperada a más tardar el jue 10 dic.
+- No guardar la CLABE ni el RFC reales en el repo, y taparlos en el video y en capturas del pitch.
+
+### 2026-12-04 (vie) — Neon listo
+- Se instaló el Neon CLI (`npm i -g neon`, v9.13.0), se inició sesión con `neon login` y se instaló el plugin `neon-postgres` para Claude Code (skills + MCP).
+- Se creó el proyecto Neon `pagado` (`green-queen-72510692`, aws-us-east-1, Postgres 18). La cadena pooled está en `DATABASE_URL` de `.env.local`.
+- Carpeta enlazada al proyecto con `neon link --no-env-pull` (archivo `.neon`, ignorado por git). Skills y MCP de Neon vienen del plugin `neon-postgres@neon` (nivel usuario, se actualiza solo); no instalar `neon mcp`/`neon skills` aparte.
+- `npm run db:push` creó `charges`, `payments` y `webhook_events`. Verificado: `/api/payments` y `/api/corte` responden 200 con sesión.
 
 ### 2026-12-03 (jue, noche) — Variables locales
 - `.env.local`: se generaron `SESSION_SECRET` (43 caracteres) y un `APP_PIN` aleatorio de 6 dígitos.
