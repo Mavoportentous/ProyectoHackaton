@@ -26,8 +26,12 @@ export default function CobrarPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: mode, amountCents: cents, phone: mode === "pn" ? phone : undefined }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "No se pudo crear el cobro");
+      // Un 500 del servidor puede venir sin cuerpo: no asumir que hay JSON.
+      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string; detail?: string };
+      if (!res.ok) {
+        const msg = data.error ?? `No se pudo crear el cobro (error ${res.status}).`;
+        throw new Error(data.detail ? `${msg} [${data.detail}]` : msg);
+      }
       router.push(`/cobro/${data.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error");

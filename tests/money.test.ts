@@ -32,7 +32,8 @@ describe("sesión", () => {
     process.env.SESSION_SECRET = "x".repeat(40);
     const t = await createSessionToken();
     expect(await verifySessionToken(t)).toBe(true);
-    expect(await verifySessionToken(t.replace(/.$/, "A"))).toBe(false);
+    // Cambiar el último carácter por uno distinto (si ya era "A", usar "B"; si no, la prueba fallaba al azar).
+    expect(await verifySessionToken(t.slice(0, -1) + (t.endsWith("A") ? "B" : "A"))).toBe(false);
     expect(await verifySessionToken("123.abc")).toBe(false);
   });
 });

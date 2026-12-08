@@ -23,7 +23,15 @@ export async function POST(req: Request): Promise<Response> {
   const id = crypto.randomUUID();
   const numRef = String(Date.now() % 10_000_000); // 1–7 dígitos
   const amount = centsToPesos(amountCents);
-  const client = getPeyClient();
+
+  let client: ReturnType<typeof getPeyClient>;
+  try {
+    client = getPeyClient();
+  } catch (e) {
+    // Error de configuración (p. ej. falta PEY_API_KEY): responder JSON, nunca un 500 vacío.
+    console.error("charges POST config", e instanceof Error ? e.message : e);
+    return Response.json({ error: "Falta configurar pey en el servidor (PEY_API_KEY)." }, { status: 500 });
+  }
 
   try {
     if (body.kind === "qr") {
@@ -68,9 +76,13 @@ export async function POST(req: Request): Promise<Response> {
       console.error("pey error", e.type, e.status, "requestId:", e.requestId);
       return Response.json({ error: friendly(e), type: e.type, requestId: e.requestId }, { status: 502 });
     }
-    console.error("charges POST", e instanceof Error ? e.message : e);
+    const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    console.error("charges POST", detail);
     // Puede que pey sí haya creado el cobro (timeout): NO reintentar a ciegas.
-    return Response.json({ error: "No se pudo confirmar el cobro. Revisa el corte antes de volver a cobrar." }, { status: 500 });
+    return Response.json(
+      { error: "No se pudo confirmar el cobro. Revisa el corte antes de volver a cobrar.", detail },
+      { status: 500 },
+    );
   }
 }
 

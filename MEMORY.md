@@ -5,7 +5,7 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 
 ---
 
-## Estado actual (actualizado: mar 8 dic 2026, 13:10)
+## Estado actual (actualizado: mar 8 dic 2026, 14:35)
 
 | Área | Estado |
 |---|---|
@@ -18,18 +18,18 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 | Código base (scaffold + MVP) | ✅ Escrito; build, lint y 19 pruebas pasan |
 | Base de datos Neon | ✅ Proyecto `pagado` (`green-queen-72510692`, aws-us-east-1, Postgres 18). Tablas creadas con `db:push` |
 | Deploy en Vercel | ✅ **https://proyecto-hackaton-six.vercel.app** (importado desde GitHub `Mavoportentous/ProyectoHackaton`, rama `main`; cada push redeploya). Falta: `PEY_WEBHOOK_SECRET` (y `PEY_API_KEY` si no se puso) y confirmar la conexión a Neon entrando con el PIN |
-| Webhook registrado en el portal de pey | ⏳ Pendiente (requiere deploy + API key) |
-| Pruebas reales con $0.01 | ⏳ Ya se pueden hacer con la CLABE de prueba (solo $0.01: no se devuelve). Falta el primer cobro real de punta a punta |
+| Webhook registrado en el portal de pey | ✅ Registrado el mar 8 dic con `https://proyecto-hackaton-six.vercel.app/api/webhooks/pey`. `PEY_WEBHOOK_SECRET` puesto en Vercel y redeployado. Falta comprobar que una firma falsa responda 401 |
+| Cobro QR en producción | ✅ **Primer cobro real completo el mar 8 dic, 14:10.** QR de $0.01 (a la CLABE de prueba) pagado desde BBVA → webhook → la app mostró "Recibiste $0.01" con la clave de rastreo y lo anunció con voz. **El requisito obligatorio del hackatón (cobrar con CoDi y reaccionar al resultado) ya funciona en producción** |
+| Pruebas reales con $0.01 | ✅ QR y **cobro push al celular** probados de punta a punta. Faltan: QR fijo y modo bocina con un pago real entrando |
 | Video, descripción, instrucciones de prueba | ⏳ Vie 11 |
 | Entrega final | ⏳ Sáb 12 **antes del mediodía** (cierra 23:59) |
 
 ### Siguiente paso
-1. **Commit y push** de los cambios del mar 8 (`lib/pey/client.ts`, `.env.example`, `MEMORY.md`): a las 13:10 el último commit en git seguía siendo el del lun 7 ("Neon configurado y bitácora actualizada"). Antes, correr `npm test` y `npm run typecheck`.
-2. Entrar a la app en producción con el PIN y abrir **Corte** para confirmar que lee Neon (si no se hizo ya).
-3. Registrar el webhook en portal.mipey.mx con `https://proyecto-hackaton-six.vercel.app/api/webhooks/pey`, pegar el `whsec_…` en Vercel como `PEY_WEBHOOK_SECRET` y redeployar. Después, el webhook con firma falsa debe responder 401.
-4. **Primer cobro real de $0.01 con la CLABE de prueba:** QR desde la app → pagar desde la app del banco → ver `codi.qr.payment_received` en Webhook Logs → la app debe anunciar el pago con voz. Repetir con un push.
-5. Script local que mande webhooks firmados al servidor para probar el flujo sin pey.
-6. Revisar a diario el estado de la CLABE propia en el portal (si sigue *Pendiente* el mié 9, escribir a pey / legal@pey.mx mencionando el hackatón). Cuando esté activa: dejar `PEY_BANK_ACCOUNT_ID` vacía en `.env.local` y Vercel, regenerar el QR fijo (y reimprimir el cartel) y hacer el cobro real de $0.01 con la cuenta propia.
+1. **Commit y push** de todo lo del mar 8 por la tarde: arreglos de errores (14:15) y mejoras de bocina y voz (14:35). Ya pasaron typecheck, lint, pruebas y build en la nube. Después, comprobar en producción que la bocina muestra "Vendido hoy" y qué voz elige (en Windows debería ser Sabina o Dalia).
+2. Abrir **Corte** en producción y confirmar que aparece el pago de $0.01 de las 14:10 (clave de rastreo 5727842204).
+3. Probar **modo bocina + QR fijo** con $0.01: bocina abierta en la compu, pagar el QR del cartel desde el celular (monto libre, capturar $0.01). Debe anunciar el pago y agregarlo a la lista.
+4. Script local que mande webhooks firmados al servidor para probar el flujo sin pey.
+5. Revisar a diario el estado de la CLABE propia en el portal (si sigue *Pendiente* el mié 9, escribir a pey / legal@pey.mx mencionando el hackatón). Cuando esté activa: dejar `PEY_BANK_ACCOUNT_ID` vacía en `.env.local` y Vercel, regenerar el QR fijo (y reimprimir el cartel) y hacer el cobro real de $0.01 con la cuenta propia.
 
 ---
 
@@ -111,10 +111,38 @@ npm run db:studio    # explorar la BD
 
 ## Bitácora de cambios
 
+### 2026-12-08 (mar, 14:35) — Mejoras al modo bocina y a la voz
+- `app/bocina/page.tsx`: al activar muestra **"Vendido hoy"** (total y número de pagos del día, leídos de `/api/corte`) y la lista de pagos de hoy; si no hay, un mensaje de estado vacío. Indicador "Escuchando pagos…" con un punto verde animado. Arranque en orden (último pago → resumen del día → escuchar) y deduplicación por `transactionId`, para que un pago no se sume dos veces.
+- `app/api/payments/route.ts`: ahora también devuelve `transactionId`.
+- `lib/speech.ts`: los anuncios **se forman en fila** (ya no se llama a `speechSynthesis.cancel()`, que cortaba el anuncio anterior) y se llama a `resume()` antes de hablar. **Prefiere una voz femenina**: por nombre (Dalia, Sabina, Paulina, Mónica, voces "Google español"…), primero es-MX, luego es-US y luego cualquier español. La API del navegador no expone el género, así que si no hay ninguna conocida usa la primera es-MX.
+- `tests/money.test.ts`: se arregló una prueba que fallaba al azar (cambiaba el último carácter del token por "A" y, si ya era "A", el token no cambiaba).
+- Verificado en la nube con todo el proyecto: `npm run typecheck` ✅, `npm run lint` ✅, `npm test` 19/19 ✅ (5 corridas seguidas) y `next build` ✅. Esto incluye los arreglos de errores de las 14:15 (`app/api/charges/route.ts` y `app/page.tsx`).
+- Falta probarlo en el navegador real: anuncio de dos pagos seguidos y qué voz elige en Windows y en el celular.
+
+### 2026-12-08 (mar, 14:25) — Push probado; aclaración del modo bocina
+- **Cobro push al celular: funciona** en producción.
+- **Modo bocina:** al activarlo consulta `/api/payments?after=<último id>` cada 3 s y responde `{"lastId":2,"items":[]}` mientras no entren pagos nuevos. Es el comportamiento esperado: empieza a escuchar "desde ahora" y solo habla cuando llega un pago posterior. Para verlo funcionar hay que pagar algo con la bocina abierta (otro dispositivo o el QR fijo).
+- Mejoras detectadas (hechas a las 14:35): mostrar un estado vacío ("Aún no hay pagos nuevos") y el total del día para que la pantalla no se vea muerta en el video; `announce()` llama a `speechSynthesis.cancel()`, así que si entran dos pagos en la misma consulta solo se escucharía el último.
+
+### 2026-12-08 (mar, 14:20) — ✅ Primer cobro CoDi completo en producción
+- Miguel pagó el QR de $0.01 desde su app de BBVA (ya tenía CoDi; no hizo falta generar otro QR). Comprobante BBVA "Pago QR CoDi®", 14:10 h, concepto "Compra en tienda", referencia 399338, clave de rastreo **5727842204**, destino la CLABE de prueba de pey (·5713).
+- La app pasó a la pantalla verde "Recibiste $0.01" con la misma clave de rastreo y **anunció el monto con voz** (voz masculina por defecto del navegador).
+- Con esto queda probado el flujo completo: QR → pago → webhook firmado → confirmación con `GET /transaction` → registro en Neon → polling → voz.
+- Guardar el comprobante de BBVA y la captura de la app como evidencia para el video y el pitch (tapando datos personales).
+
+### 2026-12-08 (mar, 14:15) — Primer QR en producción
+- **Error:** al cobrar con QR, `POST /api/charges` respondía 500 con el cuerpo vacío y la app mostraba "Unexpected end of JSON input". **Causa:** `PEY_API_KEY` estaba vacía en Vercel; `getPeyClient()` truena y estaba fuera del try. Miguel editó la variable, redeployó y **se generó el primer QR real de $0.01** (a la CLABE de prueba).
+- Webhook registrado en el portal de pey (URL de producción) y `PEY_WEBHOOK_SECRET` puesto en Vercel. Ojo: el webhook va ligado a la API key; si se crea una key nueva hay que volver a registrar el webhook y cambiar el secreto.
+- `PEY_BANK_ACCOUNT_ID` está solo en Production en Vercel; agregarla también a Preview si se van a usar URLs de preview.
+- Probar siempre en https://proyecto-hackaton-six.vercel.app: las URLs `proyecto-hackaton-<hash>-…vercel.app` son de un deploy específico y se quedan con las variables de ese momento.
+- **Arreglos (commit pendiente a las 14:15; verificados a las 14:35):** `app/api/charges/route.ts` (un error de configuración responde JSON claro, "Falta configurar pey en el servidor"; los errores inesperados incluyen `detail`) y `app/page.tsx` (tolera un 500 sin cuerpo y muestra el código de error). No se probaron con `npm test` ni build.
+- Siguiente bloqueo: la app bancaria de Miguel todavía no le permite pagar con CoDi.
+
 ### 2026-12-08 (mar, 13:10) — CLABE de prueba configurada
 - Miguel registró la CLABE de prueba de pey con `POST /bank-account` (desde Git Bash en la carpeta del proyecto) y puso su `id` en `PEY_BANK_ACCOUNT_ID`, tanto en `.env.local` como en las variables de entorno de Vercel.
 - Con esto ya se puede probar en producción sin esperar a la CLABE propia. Recordatorio: lo que se paga a esa cuenta no se devuelve, así que solo $0.01.
-- Pendiente: commit y push de los cambios del día y el primer cobro real de punta a punta (ver "Siguiente paso").
+- Commit y push hechos a las 13:10 ("feat: add support for default bank account ID in PeyClient and update environment variables"); Vercel redeploya solo desde `main`.
+- Pendiente: el primer cobro real de punta a punta (ver "Siguiente paso").
 
 ### 2026-12-08 (mar, 13:00) — Cuenta CoDi configurable (CLABE de prueba)
 - `lib/pey/client.ts`: nueva opción `defaultBankAccountId`, que se lee de `PEY_BANK_ACCOUNT_ID` en `getPeyClient()`. `createQr` y `createPushNotification` la agregan como `bankAccountId` cuando la llamada no trae una. Así se cubren en un solo lugar el cobro QR, el push (`app/api/charges`) y el QR fijo (`app/api/fixed-qr`), sin tocar las rutas.

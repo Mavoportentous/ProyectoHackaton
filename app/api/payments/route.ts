@@ -18,6 +18,7 @@ export async function GET(req: Request): Promise<Response> {
   const items = await db()
     .select({
       id: payments.id,
+      transactionId: payments.transactionId,
       amountCents: payments.amountCents,
       trackingKey: payments.trackingKey,
       paidAt: payments.paidAt,

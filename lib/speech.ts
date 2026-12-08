@@ -7,14 +7,29 @@
 let unlocked = false;
 let cachedVoice: SpeechSynthesisVoice | null = null;
 
+// La API no dice el género de la voz: se elige por nombre.
+// Voces femeninas conocidas en español: Edge/Windows (Dalia, Sabina, Elvira), macOS/iOS (Paulina, Mónica),
+// y las voces "Google español" de Chrome, que son femeninas.
+const FEMALE_HINTS = ["dalia", "sabina", "paulina", "renata", "beatriz", "larissa", "marisol", "elvira", "monica", "mónica", "helena", "laura", "google español"];
+const MALE_HINTS = ["raul", "raúl", "jorge", "juan", "diego", "carlos", "pablo", "jaime", "alvaro", "álvaro"];
+
+const has = (v: SpeechSynthesisVoice, hints: string[]) => hints.some((h) => v.name.toLowerCase().includes(h));
+
 function pickVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   if (cachedVoice) return cachedVoice;
   const voices = window.speechSynthesis.getVoices();
+  const mx = voices.filter((v) => v.lang.replace("_", "-") === "es-MX");
+  const us = voices.filter((v) => v.lang.replace("_", "-") === "es-US");
+  const es = voices.filter((v) => v.lang.startsWith("es"));
   cachedVoice =
-    voices.find((v) => v.lang === "es-MX") ??
-    voices.find((v) => v.lang.startsWith("es-US")) ??
-    voices.find((v) => v.lang.startsWith("es")) ??
+    mx.find((v) => has(v, FEMALE_HINTS)) ?? // femenina de México
+    mx.find((v) => !has(v, MALE_HINTS)) ?? // de México, sin nombre masculino conocido
+    us.find((v) => has(v, FEMALE_HINTS)) ?? // femenina de EE. UU. (español latino)
+    es.find((v) => has(v, FEMALE_HINTS)) ?? // femenina en cualquier español
+    mx[0] ??
+    us[0] ??
+    es[0] ??
     null;
   return cachedVoice;
 }
@@ -41,6 +56,10 @@ export function unlockSpeech(): void {
   };
 }
 
+/**
+ * Anuncia un texto. Los anuncios se forman en fila: si entran dos pagos seguidos,
+ * se escuchan los dos (antes cada anuncio cortaba al anterior).
+ */
 export function announce(text: string): void {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.([200, 100, 200]);
   if (!speechSupported()) {
@@ -52,7 +71,8 @@ export function announce(text: string): void {
   u.rate = 0.95;
   const v = pickVoice();
   if (v) u.voice = v;
-  window.speechSynthesis.cancel();
+  // Chrome a veces deja la síntesis en pausa (pestaña en segundo plano): reanudar antes de hablar.
+  window.speechSynthesis.resume();
   window.speechSynthesis.speak(u);
 }
 
