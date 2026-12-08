@@ -5,28 +5,31 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 
 ---
 
-## Estado actual (actualizado: lun 7 dic 2026, 21:20)
+## Estado actual (actualizado: mar 8 dic 2026, 13:10)
 
 | Área | Estado |
 |---|---|
-| Cuenta pey / API key | ✅ Cuenta creada en portal.mipey.mx. API key: por confirmar |
+| Cuenta pey / API key | ✅ Cuenta creada en portal.mipey.mx y API key creada (Desarrollador › API keys), ligada a la cuenta CoDi propia |
+| CLABE de prueba de pey | ✅ **Registrada el mar 8 dic** con `POST /bank-account`. Su `id` está en `PEY_BANK_ACCOUNT_ID` (`.env.local` y Vercel). Todos los cobros (QR, push y QR fijo) caen ahí hasta que se active la CLABE propia |
 | Registro de CLABE + validación de producción | 🟡 **Solicitud enviada el jue 3 dic.** Estado en el portal: *Pendiente*. Pey da máximo 5 días hábiles → activa **a más tardar el jue 10 dic**. Revisar el portal cada día; si el mar 8 sigue pendiente, escribir a pey / legal@pey.mx mencionando el hackatón |
 | Registro en pey.build | ✅ Hecho. Insignias Welcome, Crew e Ignition |
 | Postulación en el Portal del hackatón | ✅ **Proyecto creado el lun 7 dic** en pey.build, equipo **Maveitor** (individual: solo Miguel, que es el Representante). Título: "Pagado — caja de voz para tienditas (usa CoDi)". Camino al envío: 3 de 4 |
 | Envío del proyecto (paso 4 de 4 en pey.build) | ⏳ Vie 11 / sáb 12: "Ir a mis proyectos" y compartir los enlaces (demo, video, repo) |
 | Código base (scaffold + MVP) | ✅ Escrito; build, lint y 19 pruebas pasan |
 | Base de datos Neon | ✅ Proyecto `pagado` (`green-queen-72510692`, aws-us-east-1, Postgres 18). Tablas creadas con `db:push` |
-| Deploy en Vercel | ⏳ Pendiente |
+| Deploy en Vercel | ✅ **https://proyecto-hackaton-six.vercel.app** (importado desde GitHub `Mavoportentous/ProyectoHackaton`, rama `main`; cada push redeploya). Falta: `PEY_WEBHOOK_SECRET` (y `PEY_API_KEY` si no se puso) y confirmar la conexión a Neon entrando con el PIN |
 | Webhook registrado en el portal de pey | ⏳ Pendiente (requiere deploy + API key) |
-| Pruebas reales con $0.01 | ⏳ Pendiente (requiere CLABE activa) |
+| Pruebas reales con $0.01 | ⏳ Ya se pueden hacer con la CLABE de prueba (solo $0.01: no se devuelve). Falta el primer cobro real de punta a punta |
 | Video, descripción, instrucciones de prueba | ⏳ Vie 11 |
 | Entrega final | ⏳ Sáb 12 **antes del mediodía** (cierra 23:59) |
 
 ### Siguiente paso
-1. Primer deploy en Vercel (copiar las variables de `.env.local`).
-2. Mientras la CLABE propia se activa: probar en producción con la **CLABE de prueba de pey** (`012180015826225713`, activa al instante, registrada con Register Bank Account; su `id` va como `bankAccountId`). Lo que se paga ahí no se devuelve: usar $0.01.
-3. Script local que mande webhooks firmados al servidor para probar el flujo sin pey.
-4. Revisar a diario el estado de la CLABE en el portal; cuando esté activa, cobro real de $0.01 con la cuenta propia.
+1. **Commit y push** de los cambios del mar 8 (`lib/pey/client.ts`, `.env.example`, `MEMORY.md`): a las 13:10 el último commit en git seguía siendo el del lun 7 ("Neon configurado y bitácora actualizada"). Antes, correr `npm test` y `npm run typecheck`.
+2. Entrar a la app en producción con el PIN y abrir **Corte** para confirmar que lee Neon (si no se hizo ya).
+3. Registrar el webhook en portal.mipey.mx con `https://proyecto-hackaton-six.vercel.app/api/webhooks/pey`, pegar el `whsec_…` en Vercel como `PEY_WEBHOOK_SECRET` y redeployar. Después, el webhook con firma falsa debe responder 401.
+4. **Primer cobro real de $0.01 con la CLABE de prueba:** QR desde la app → pagar desde la app del banco → ver `codi.qr.payment_received` en Webhook Logs → la app debe anunciar el pago con voz. Repetir con un push.
+5. Script local que mande webhooks firmados al servidor para probar el flujo sin pey.
+6. Revisar a diario el estado de la CLABE propia en el portal (si sigue *Pendiente* el mié 9, escribir a pey / legal@pey.mx mencionando el hackatón). Cuando esté activa: dejar `PEY_BANK_ACCOUNT_ID` vacía en `.env.local` y Vercel, regenerar el QR fijo (y reimprimir el cartel) y hacer el cobro real de $0.01 con la cuenta propia.
 
 ---
 
@@ -61,7 +64,7 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 - **Contrato de pey:** tomado de la referencia MIT `danterobles/pey-skill-codi` (OpenAPI 2026-10-20). Si algo falla, revisar la spec actual en https://docs.pey.mx/openapi.json.
 
 ## Variables de entorno (`.env.example`)
-`PEY_API_KEY`, `PEY_WEBHOOK_SECRET`, `PEY_BASE_URL`, `PEY_QR_EXPIRATION`, `MERCHANT_CONCEPT`, `DATABASE_URL`, `APP_PIN`, `SESSION_SECRET` (≥32 caracteres), `CRON_SECRET`.
+`PEY_API_KEY`, `PEY_WEBHOOK_SECRET`, `PEY_BANK_ACCOUNT_ID` (opcional), `PEY_BASE_URL`, `PEY_QR_EXPIRATION`, `MERCHANT_CONCEPT`, `DATABASE_URL`, `APP_PIN`, `SESSION_SECRET` (≥32 caracteres), `CRON_SECRET`.
 
 ## Mapa del código
 | Ruta | Qué hace |
@@ -107,6 +110,24 @@ npm run db:studio    # explorar la BD
 ---
 
 ## Bitácora de cambios
+
+### 2026-12-08 (mar, 13:10) — CLABE de prueba configurada
+- Miguel registró la CLABE de prueba de pey con `POST /bank-account` (desde Git Bash en la carpeta del proyecto) y puso su `id` en `PEY_BANK_ACCOUNT_ID`, tanto en `.env.local` como en las variables de entorno de Vercel.
+- Con esto ya se puede probar en producción sin esperar a la CLABE propia. Recordatorio: lo que se paga a esa cuenta no se devuelve, así que solo $0.01.
+- Pendiente: commit y push de los cambios del día y el primer cobro real de punta a punta (ver "Siguiente paso").
+
+### 2026-12-08 (mar, 13:00) — Cuenta CoDi configurable (CLABE de prueba)
+- `lib/pey/client.ts`: nueva opción `defaultBankAccountId`, que se lee de `PEY_BANK_ACCOUNT_ID` en `getPeyClient()`. `createQr` y `createPushNotification` la agregan como `bankAccountId` cuando la llamada no trae una. Así se cubren en un solo lugar el cobro QR, el push (`app/api/charges`) y el QR fijo (`app/api/fixed-qr`), sin tocar las rutas.
+- Si `PEY_BANK_ACCOUNT_ID` está vacía, no se manda `bankAccountId` y el cobro cae en la cuenta ligada a la API key (la CLABE propia, cuando esté activa).
+- `.env.example`: se documentó `PEY_BANK_ACCOUNT_ID`.
+- Verificado aislado: `tsc --strict` ✅ y prueba con fetch falso (usa el default, respeta un `bankAccountId` explícito, ignora un valor vacío) ✅. Falta correr `npm test` y `npm run typecheck` en la máquina.
+- **Ojo con el QR fijo:** queda ligado a la cuenta con la que se creó. Al cambiar a la CLABE propia hay que generar un QR fijo nuevo (y reimprimir el cartel).
+
+### 2026-12-07 (lun, 22:45) — Primer deploy en Vercel
+- Deploy en https://proyecto-hackaton-six.vercel.app, importado desde GitHub (`Mavoportentous/ProyectoHackaton`).
+- Smoke test en producción: `/` redirige al login ✅; `/login` carga ✅; login con PIN malo → 401 ✅; `/api/corte` y `POST /api/charges` sin sesión → 401 ✅.
+- `POST /api/webhooks/pey` con firma falsa → **500**, esperado porque aún no hay `PEY_WEBHOOK_SECRET` (el verificador lo trata como error de configuración). Con el secreto puesto debe dar 401.
+- Sin confirmar: conexión a Neon desde producción (requiere entrar con el PIN).
 
 ### 2026-12-07 (lun, 21:42) — Postulación hecha
 - Se creó el proyecto en pey.build con el equipo Maveitor (título "Pagado — caja de voz para tienditas (usa CoDi)" y descripción corta de ~150 palabras). El portal marca 3 de 4 pasos: falta "Envía un proyecto", que es la entrega final.

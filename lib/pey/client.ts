@@ -26,6 +26,12 @@ export interface PeyClientOptions {
   timeoutMs?: number;
   fetch?: typeof fetch; // inyectable para pruebas
   defaultQrExpiration?: number;
+  /**
+   * Cuenta CoDi (ULID) donde caen los cobros QR y push cuando la llamada no trae
+   * `bankAccountId`. Sirve para usar la CLABE de prueba de pey mientras se activa
+   * la propia. Vacío = el cobro cae en la cuenta ligada a la API key.
+   */
+  defaultBankAccountId?: string;
 }
 
 const MIN_EXPIRATION = 360;
@@ -54,10 +60,12 @@ export class PeyClient {
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
   private readonly defaultQrExpiration: number;
+  private readonly defaultBankAccountId: string | undefined;
 
   constructor(opts: PeyClientOptions) {
     if (!opts.apiKey) throw new Error("PEY_API_KEY es obligatorio");
     this.defaultQrExpiration = opts.defaultQrExpiration ?? 900;
+    this.defaultBankAccountId = opts.defaultBankAccountId?.trim() || undefined;
     assertExpiration(this.defaultQrExpiration);
     this.apiKey = opts.apiKey;
     this.baseUrl = (opts.baseUrl ?? "https://api.pey.mx").replace(/\/$/, "");
@@ -122,11 +130,21 @@ export class PeyClient {
     return this.send<T>("POST", path, body);
   }
 
+  /** Agrega la cuenta por defecto si la llamada no trae `bankAccountId`. */
+  private withBankAccount<T extends { bankAccountId?: string }>(input: T): T {
+    const bankAccountId = input.bankAccountId || this.defaultBankAccountId;
+    return bankAccountId ? { ...input, bankAccountId } : input;
+  }
+
   /** Sin `expiration` pey crea un QR que nunca expira; por eso aplicamos un default. */
   createQr(input: CreateQrInput) {
     const expiration = input.expiration ?? this.defaultQrExpiration;
     assertExpiration(expiration);
-    return this.post<CreateQrResponse>("/codi/qr", { ...input, amount: round2(input.amount), expiration });
+    return this.post<CreateQrResponse>("/codi/qr", {
+      ...this.withBankAccount(input),
+      amount: round2(input.amount),
+      expiration,
+    });
   }
 
   createPushNotification(input: CreatePushInput) {
@@ -137,7 +155,11 @@ export class PeyClient {
     if (!/^[0-9]{10}$/.test(input.phoneNumber)) {
       throw new RangeError("phoneNumber debe tener 10 dígitos");
     }
-    return this.post<CreatePushResponse>("/codi/pn", { ...input, amount: round2(input.amount), expiration });
+    return this.post<CreatePushResponse>("/codi/pn", {
+      ...this.withBankAccount(input),
+      amount: round2(input.amount),
+      expiration,
+    });
   }
 
   getTransaction(id: string) {
@@ -169,6 +191,7 @@ export function getPeyClient(): PeyClient {
     singleton = new PeyClient({
       apiKey: process.env.PEY_API_KEY ?? "",
       baseUrl: process.env.PEY_BASE_URL,
+      defaultBankAccountId: process.env.PEY_BANK_ACCOUNT_ID,
     });
   }
   return singleton;
