@@ -10,9 +10,12 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#ffffff",
     theme_color: "#0a0a0a",
     lang: "es-MX",
+    // Ícono propio: palomita verde sobre negro. El dibujo cabe en la zona segura, así que sirve como "maskable".
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
-      // TODO (Mar 8): agregar icon-192.png e icon-512.png para Android/iOS
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
