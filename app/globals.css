@@ -1,34 +1,152 @@
 @import "tailwindcss";
 
+/*
+ * Diseño "editorial suizo" en blanco y negro, con modo claro y oscuro.
+ * - El tema vive en <html data-theme="light|dark"> (lo pone el script de app/layout.tsx antes de pintar).
+ * - .inverse invierte los colores de un bloque: se usa en la pantalla "Recibiste" para que el pago
+ *   se note desde lejos en cualquiera de los dos modos.
+ * - Verde = pagado / bocina activa. Rojo = vencido o error. Nada más lleva color.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #111111;
+  --paper: #ffffff;
+  --ink: #0a0a0a;
+  --muted: #5f5f5f;
+  --ok: #16a34a;
+  --bad: #dc2626;
+  --live: #16a34a;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #0a0a0a;
+  --ink: #fafafa;
+  --muted: #a3a3a3;
+  --ok: #22c55e;
+  --bad: #ef4444;
+  --live: #22c55e;
+  color-scheme: dark;
+}
+
+/* Bloque invertido: en claro se vuelve negro, en oscuro se vuelve blanco. */
+.inverse {
+  --paper: #0a0a0a;
+  --ink: #fafafa;
+  --muted: #a3a3a3;
+  --ok: #22c55e;
+  --bad: #ef4444;
+  --live: #22c55e;
+  color-scheme: dark;
+}
+[data-theme="dark"] .inverse {
+  --paper: #ffffff;
+  --ink: #0a0a0a;
+  --muted: #5f5f5f;
+  --ok: #16a34a;
+  --bad: #dc2626;
+  --live: #16a34a;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: color-mix(in srgb, var(--ink) 28%, transparent);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-live: var(--live);
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #f5f5f5;
-  }
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
+/* Etiqueta pequeña en mayúsculas, monoespaciada. */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Monto grande: sans muy gruesa, cifras tabulares. */
+@utility amount {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* Marco con esquinas para el QR. */
+.qr-frame {
+  position: relative;
+  padding: 14px;
+}
+.qr-frame::before,
+.qr-frame::after,
+.qr-frame > .qr-corners::before,
+.qr-frame > .qr-corners::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: var(--ink);
+  border-style: solid;
+}
+.qr-frame::before {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+}
+.qr-frame::after {
+  top: 0;
+  right: 0;
+  border-width: 2px 2px 0 0;
+}
+.qr-frame > .qr-corners::before {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2px 2px;
+}
+.qr-frame > .qr-corners::after {
+  bottom: 0;
+  right: 0;
+  border-width: 0 2px 2px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* El cartel siempre se imprime negro sobre blanco. */
 @media print {
-  :root {
-    --background: #ffffff;
-    --foreground: #000000;
+  :root,
+  [data-theme="dark"] {
+    --paper: #ffffff;
+    --ink: #000000;
+    --muted: #333333;
   }
 }

@@ -2,8 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AppHeader } from "@/components/AppHeader";
+import { ArrowRightIcon } from "@/components/icons";
 import { Keypad } from "@/components/Keypad";
 import { NavBar } from "@/components/NavBar";
+import { ErrorNote } from "@/components/StatusIcon";
 import { formatMXN, keypadPress } from "@/lib/money";
 import { unlockSpeech } from "@/lib/speech";
 
@@ -43,21 +46,24 @@ export default function CobrarPage() {
   const canCharge = cents > 0 && !busy && (mode === "qr" || phoneOk);
 
   return (
-    <main className="flex flex-1 flex-col items-center gap-5 px-4 pt-6">
-      <h1 className="text-xl font-semibold">Pagado</h1>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
+      <AppHeader subtitle="Caja de cobro por voz · CoDi" />
 
-      <p className="text-6xl font-bold tabular-nums" aria-live="polite">
-        {formatMXN(cents)}
-      </p>
+      <section className="flex flex-col items-center gap-2 py-6">
+        <p className="label">Monto a cobrar</p>
+        <p className="amount text-7xl" aria-live="polite">
+          {formatMXN(cents)}
+        </p>
+      </section>
 
-      <div className="flex rounded-xl bg-neutral-100 p-1 text-lg dark:bg-neutral-800" role="tablist">
+      <div className="grid grid-cols-2 border border-ink" role="tablist" aria-label="Forma de cobro">
         {(["qr", "pn"] as const).map((m) => (
           <button
             key={m}
             role="tab"
             aria-selected={mode === m}
             onClick={() => setMode(m)}
-            className={`rounded-lg px-5 py-2 font-medium ${mode === m ? "bg-white shadow dark:bg-neutral-950" : "opacity-70"}`}
+            className={`py-3 font-mono text-sm uppercase tracking-wider ${mode === m ? "bg-ink text-paper" : "text-ink"}`}
           >
             {m === "qr" ? "Con QR" : "Al celular"}
           </button>
@@ -65,30 +71,45 @@ export default function CobrarPage() {
       </div>
 
       {mode === "pn" && (
-        <input
-          inputMode="numeric"
-          autoComplete="tel-national"
-          placeholder="Celular del cliente (10 dígitos)"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-          className="w-full max-w-sm rounded-xl border border-neutral-300 px-4 py-3 text-xl tabular-nums dark:border-neutral-700 dark:bg-neutral-900"
-        />
+        <label className="mt-4 flex flex-col gap-1">
+          <span className="label">Celular del cliente</span>
+          <input
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="10 dígitos"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+            className="border border-ink bg-paper px-4 py-3 font-mono text-2xl tabular-nums tracking-widest outline-none placeholder:text-muted focus:border-2"
+          />
+        </label>
       )}
 
-      <Keypad onKey={(k) => setCents((c) => keypadPress(c, k))} disabled={busy} />
+      <div className="mt-4">
+        <Keypad onKey={(k) => setCents((c) => keypadPress(c, k))} disabled={busy} />
+      </div>
 
-      {error && <p className="max-w-sm text-center text-lg text-red-600">{error}</p>}
+      {error && (
+        <div className="mt-4 flex justify-center">
+          <ErrorNote>{error}</ErrorNote>
+        </div>
+      )}
 
       <button
         type="button"
         onClick={cobrar}
         disabled={!canCharge}
-        className="w-full max-w-sm rounded-2xl bg-green-600 py-5 text-2xl font-bold text-white disabled:bg-neutral-300 disabled:text-neutral-500 dark:disabled:bg-neutral-800"
+        className="mt-4 flex items-center justify-center gap-3 bg-ink py-5 text-xl font-bold uppercase tracking-wide text-paper disabled:opacity-30"
       >
-        {busy ? "Creando cobro…" : `Cobrar ${cents > 0 ? formatMXN(cents) : ""}`}
+        {busy ? (
+          "Creando cobro…"
+        ) : (
+          <>
+            Cobrar {cents > 0 ? formatMXN(cents) : ""} <ArrowRightIcon size={22} />
+          </>
+        )}
       </button>
 
-      <div className="mt-auto w-full">
+      <div className="mt-auto pt-6">
         <NavBar />
       </div>
     </main>

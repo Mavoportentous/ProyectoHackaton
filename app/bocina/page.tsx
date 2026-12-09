@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AppHeader } from "@/components/AppHeader";
+import { ArrowRightIcon, SpeakerIcon } from "@/components/icons";
 import { NavBar } from "@/components/NavBar";
+import { ErrorNote } from "@/components/StatusIcon";
 import { formatMXN, spokenAmount } from "@/lib/money";
 import { announce, unlockSpeech } from "@/lib/speech";
 
@@ -59,7 +62,7 @@ export default function BocinaPage() {
     async function poll(): Promise<{ lastId: number; items: NewPayment[] }> {
       const q = lastId.current === null ? "" : `?after=${lastId.current}`;
       const res = await fetch(`/api/payments${q}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("Sin conexión");
+      if (!res.ok) throw new Error("Sin conexión con el servidor. Reintentando…");
       return res.json();
     }
 
@@ -107,8 +110,9 @@ export default function BocinaPage() {
           }
         }
         setError(null);
-      } catch (e) {
-        if (!stop) setError(e instanceof Error ? e.message : "Error");
+      } catch {
+        // Sin red o servidor caído: se avisa y se sigue intentando.
+        if (!stop) setError("Sin conexión con el servidor. Reintentando…");
       }
       if (!stop) timer = setTimeout(tick, POLL_MS);
     }
@@ -120,8 +124,8 @@ export default function BocinaPage() {
         const start = await poll();
         if (stop) return;
         lastId.current = start.lastId;
-      } catch (e) {
-        if (!stop) setError(e instanceof Error ? e.message : "Error");
+      } catch {
+        if (!stop) setError("Sin conexión con el servidor. Reintentando…");
       }
       await loadSummary();
       if (stop) return;
@@ -136,59 +140,68 @@ export default function BocinaPage() {
   }, [active]);
 
   const hora = (iso: string) =>
-    new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit" });
+    new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
   return (
-    <main className="flex flex-1 flex-col items-center gap-6 px-4 pt-8">
-      <h1 className="text-3xl font-bold">Modo bocina</h1>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
+      <AppHeader subtitle="Modo bocina" />
 
       {!active ? (
-        <>
-          <p className="max-w-sm text-center text-lg opacity-80">
-            Deja este teléfono en el mostrador: cada pago que entre se anuncia en voz alta.
-          </p>
-          <button onClick={activar} className="rounded-2xl bg-green-600 px-10 py-6 text-2xl font-bold text-white">
-            Activar bocina 🔊
+        <section className="flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
+          <SpeakerIcon size={56} />
+          <p className="max-w-xs text-xl">Deja este teléfono en el mostrador: cada pago que entre se anuncia en voz alta.</p>
+          <button
+            onClick={activar}
+            className="flex w-full items-center justify-center gap-3 bg-ink py-5 text-xl font-bold uppercase tracking-wide text-paper"
+          >
+            Activar bocina <ArrowRightIcon size={22} />
           </button>
-        </>
+        </section>
       ) : (
         <>
-          <p className="flex items-center gap-3 text-xl text-green-700 dark:text-green-400">
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-green-500" />
+          <section className="mt-5 border border-ink px-4 py-5 text-center">
+            <p className="label">Vendido hoy</p>
+            <p className="amount mt-2 text-6xl">{formatMXN(totalCents)}</p>
+            <p className="label mt-2">{count === 1 ? "1 pago" : `${count} pagos`}</p>
+          </section>
+
+          <p className="mt-3 flex items-center justify-center gap-2 border border-line py-2 font-mono text-xs uppercase tracking-wider">
+            <span className="relative flex h-2.5 w-2.5" aria-hidden>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-live" />
             </span>
-            Escuchando pagos…
+            <SpeakerIcon size={15} className="text-live" />
+            Bocina activa · escuchando pagos
           </p>
 
-          <section className="w-full max-w-sm rounded-2xl bg-neutral-100 p-5 text-center dark:bg-neutral-900">
-            <p className="text-sm uppercase tracking-wide opacity-70">Vendido hoy</p>
-            <p className="text-5xl font-bold tabular-nums">{formatMXN(totalCents)}</p>
-            <p className="mt-1 text-lg opacity-80">
-              {count === 1 ? "1 pago" : `${count} pagos`}
+          {error && (
+            <div className="mt-3 flex justify-center">
+              <ErrorNote>{error}</ErrorNote>
+            </div>
+          )}
+
+          {summaryReady && rows.length === 0 && (
+            <p className="mt-8 text-center text-lg text-muted">
+              Aún no hay pagos hoy. Deja esta pantalla abierta: el siguiente pago se anunciará en voz alta.
             </p>
-          </section>
+          )}
+
+          <ul className="mt-3 divide-y divide-line border-b border-line">
+            {rows.map((r, i) => (
+              <li key={r.key} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 py-3">
+                <span className="font-mono text-base tabular-nums text-muted">{hora(r.paidAt)}</span>
+                <span className="amount text-2xl">{formatMXN(r.amountCents)}</span>
+                <span className="flex items-center gap-2 font-mono text-sm text-muted">
+                  CoDi
+                  {i === 0 && <SpeakerIcon size={16} className="text-live" />}
+                </span>
+              </li>
+            ))}
+          </ul>
         </>
       )}
 
-      {error && <p className="text-red-600">{error}</p>}
-
-      {active && summaryReady && rows.length === 0 && (
-        <p className="max-w-sm text-center text-lg opacity-70">
-          Aún no hay pagos hoy. Deja esta pantalla abierta: el siguiente pago se anunciará en voz alta.
-        </p>
-      )}
-
-      <ul className="w-full max-w-sm divide-y divide-neutral-200 dark:divide-neutral-800">
-        {rows.map((r) => (
-          <li key={r.key} className="flex justify-between py-3 text-2xl">
-            <span className="tabular-nums">{hora(r.paidAt)}</span>
-            <span className="font-bold tabular-nums">{formatMXN(r.amountCents)}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-auto w-full">
+      <div className="mt-auto pt-6">
         <NavBar />
       </div>
     </main>

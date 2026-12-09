@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/", label: "Cobrar" },
@@ -8,13 +11,24 @@ const LINKS = [
 ];
 
 export function NavBar() {
+  const pathname = usePathname();
   return (
-    <nav className="flex w-full justify-around border-t border-neutral-200 py-3 text-lg font-medium dark:border-neutral-800 print:hidden">
-      {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} className="px-3 py-1">
-          {l.label}
-        </Link>
-      ))}
+    <nav className="grid w-full grid-cols-4 border-t border-line print:hidden">
+      {LINKS.map((l) => {
+        const active = pathname === l.href;
+        return (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={active ? "page" : undefined}
+            className={`-mt-px border-t-2 py-4 text-center font-mono text-sm uppercase tracking-wider ${
+              active ? "border-ink font-medium text-ink" : "border-transparent text-muted"
+            }`}
+          >
+            {l.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

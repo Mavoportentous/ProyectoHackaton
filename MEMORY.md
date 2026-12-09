@@ -5,7 +5,7 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 
 ---
 
-## Estado actual (actualizado: mar 8 dic 2026, 14:35)
+## Estado actual (actualizado: mar 8 dic 2026, 18:45)
 
 | Área | Estado |
 |---|---|
@@ -25,11 +25,14 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 | Entrega final | ⏳ Sáb 12 **antes del mediodía** (cierra 23:59) |
 
 ### Siguiente paso
-1. **Commit y push** de todo lo del mar 8 por la tarde: arreglos de errores (14:15) y mejoras de bocina y voz (14:35). Ya pasaron typecheck, lint, pruebas y build en la nube. Después, comprobar en producción que la bocina muestra "Vendido hoy" y qué voz elige (en Windows debería ser Sabina o Dalia).
-2. Abrir **Corte** en producción y confirmar que aparece el pago de $0.01 de las 14:10 (clave de rastreo 5727842204).
-3. Probar **modo bocina + QR fijo** con $0.01: bocina abierta en la compu, pagar el QR del cartel desde el celular (monto libre, capturar $0.01). Debe anunciar el pago y agregarlo a la lista.
-4. Script local que mande webhooks firmados al servidor para probar el flujo sin pey.
-5. Revisar a diario el estado de la CLABE propia en el portal (si sigue *Pendiente* el mié 9, escribir a pey / legal@pey.mx mencionando el hackatón). Cuando esté activa: dejar `PEY_BANK_ACCOUNT_ID` vacía en `.env.local` y Vercel, regenerar el QR fijo (y reimprimir el cartel) y hacer el cobro real de $0.01 con la cuenta propia.
+1. ~~Commit y push de lo del mar 8 por la tarde~~ ✅ (mar 8, ~15:30; Miguel confirma que todo funciona en producción).
+2. **Nuevo diseño (mar 8, 18:45, ver bitácora):** correr `npm install` (cambiaron las dependencias), probar en local, y luego commit y push. Revisar en el celular los dos temas y la pantalla de pagado.
+3. **Mié 9 — pulido restante:** íconos PNG 192/512 para la PWA, `public/sounds/caja.mp3`; probar en celulares reales (voz, vibración, Wake Lock). Opcional: verificación anti-capturas.
+4. **Preparar la demo para el jurado:** decidir el PIN de prueba que irá en la entrega (la app cobra de verdad: los jueces pagarían a la cuenta de Miguel).
+5. **Textos de la entrega:** descripción (≤500 palabras, con cómo usa el API de pey), instrucciones de prueba (≤1,000 palabras), declaración de componentes previos y de terceros, lista de integrantes (solo Miguel). Decidir si el repo de GitHub se comparte público (revisar que no tenga secretos).
+6. **Vie 11 — video** de ≤3 min con un cobro CoDi completo (QR → pago en el banco → voz y pantalla de pagado con palomita verde), tapando CLABE, RFC y datos personales.
+7. **Sáb 12 — enviar** en pey.build (paso 4 de 4) **antes del mediodía**, y comprobar que demo, video y repo abren sin sesión.
+8. Revisar a diario el estado de la CLABE propia en el portal (si sigue *Pendiente* el mié 9, escribir a pey / legal@pey.mx mencionando el hackatón). Cuando esté activa: dejar `PEY_BANK_ACCOUNT_ID` vacía en `.env.local` y Vercel, regenerar el QR fijo (y reimprimir el cartel) y hacer el cobro real de $0.01 con la cuenta propia.
 
 ---
 
@@ -51,7 +54,8 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 - **Stack:** Next.js 16.5 (App Router, Turbopack, Cache Components activado) + TypeScript, Neon Postgres + Drizzle (driver `neon-http`), Tailwind 4, `qrcode`, Web Speech API, Wake Lock API, Vercel.
 - **Next 16 renombró `middleware.ts` a `proxy.ts`.** El PIN se valida ahí. Quedan fuera del proxy: `/login`, `/api/login`, `/api/webhooks/pey` y `/api/reconcile` (este último valida sesión o `CRON_SECRET` por su cuenta).
 - **Cache Components:** las páginas que leen datos de runtime van dentro de `<Suspense>` (ver `app/cobro/[id]/page.tsx`, que pasa `params` como promesa a un componente cliente). No se puede usar `export const dynamic` ni `runtime` en el proxy.
-- **Fuentes locales** con el paquete `geist` (no `next/font/google`): el build no depende de la red.
+- **Fuentes locales:** IBM Plex Sans y IBM Plex Mono con los paquetes `@fontsource/ibm-plex-sans` y `@fontsource/ibm-plex-mono` (no `next/font/google`), así el build no depende de la red. Se quitó `geist`.
+- **Diseño (desde el mar 8):** editorial suizo en blanco y negro, elegido entre propuestas generadas con Gemini. Tiene modo claro y oscuro: el tema vive en `<html data-theme>` y un script en `app/layout.tsx` lo aplica antes de pintar (lo guardado en `localStorage` `pagado-theme`, o el del sistema), para que no haya parpadeo. El interruptor sol/luna está en `components/ThemeToggle.tsx`. Colores semánticos en `app/globals.css`: `paper`, `ink`, `muted`, `line`, `ok`, `bad`, `live`. Reglas: **pagado = pantalla invertida (`.inverse`) con palomita verde**; **vencido o error = X roja** (`components/StatusIcon.tsx`, con `StatusIcon` y `ErrorNote`); el verde solo se usa además en el indicador de bocina activa. El QR y el cartel van siempre negro sobre blanco. Horas en formato de 24 h.
 - **Un solo comercio y una sola API key** (modelo A de pey sin `bankAccountId`). Multi-comercio queda en el roadmap y antes hay que confirmar con legal@pey.mx que no cuenta como "cobro a favor de terceros".
 - **Montos:** centavos enteros en la BD; se convierten a pesos con 2 decimales al llamar a pey.
 - **El webhook se procesa en la misma petición** (corto e idempotente): cuerpo crudo → firma → dedupe por `webhook-id` → `GET /transaction/{id}` → si está `PAID` se registra el pago. Si aún no está `PAID` responde 503 para que pey reintente.
@@ -83,7 +87,8 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 | `app/api/fixed-qr` | GET/POST del QR fijo |
 | `lib/pey/` | `client.ts`, `types.ts`, `webhook.ts`, `process.ts` |
 | `lib/db/` | `schema.ts` (charges, payments, webhook_events) e `index.ts` |
-| `lib/money.ts` · `lib/speech.ts` · `lib/auth.ts` | Montos, voz y sesión |
+| `lib/money.ts` · `lib/speech.ts` · `lib/auth.ts` · `lib/theme.ts` | Montos, voz, sesión y clave del tema |
+| `components/` | `AppHeader` (encabezado con tema), `ThemeToggle`, `StatusIcon`/`ErrorNote`, `Keypad`, `NavBar`, `PaidOverlay`, `QrDisplay`, `Countdown`, `icons` |
 | `proxy.ts` | Protección con PIN |
 | `tests/` | Pruebas de webhook, cliente, montos y sesión |
 
@@ -103,13 +108,21 @@ npm run db:studio    # explorar la BD
 - [ ] Íconos PNG 192 y 512 para la PWA.
 - [ ] Script para enviar webhooks firmados a localhost (pruebas sin pey).
 - [ ] Verificación anti-capturas: buscar un pago por monto y hora y mostrar la clave de rastreo.
-- [ ] Pulido visual, estados de error (sin red, QR expirado) y letra grande (mar 8).
+- [x] Pulido visual, estados de error (sin red, QR expirado) y letra grande: hecho con el nuevo diseño (mar 8).
 - [ ] Probar en iPhone y Android reales: voz, vibración, Wake Lock.
 - [ ] Roadmap para el pitch: multi-comercio, Web Push en segundo plano, facturación.
 
 ---
 
 ## Bitácora de cambios
+
+### 2026-12-08 (mar, 18:45) — Nuevo diseño editorial B/N con modo claro y oscuro
+- **Proceso:** Miguel pidió primero ejercicios visuales. Claude manejó Gemini Desktop en su computadora y generó 3 propuestas (tiendita mexicana, editorial B/N y fintech oscura), luego 2 variantes de la editorial (ticket de caja y suizo invertido). **Miguel eligió el suizo invertido** y pidió modo claro y oscuro con interruptor. También pidió: **palomita verde para pagado y X roja para vencido o error.**
+- Se rediseñaron todas las pantallas (cobrar, QR, push, pagado, vencido, bocina, corte, cartel y login): encabezado "PAGADO" + subtítulo entre líneas, etiquetas en mono mayúsculas, montos gigantes, teclado en retícula, botón principal en bloque y nav inferior en mono.
+- Archivos nuevos: `components/AppHeader.tsx`, `components/ThemeToggle.tsx`, `components/StatusIcon.tsx`, `components/icons.tsx` y `lib/theme.ts`. Se reescribieron `app/globals.css`, `app/layout.tsx`, todas las páginas, `Keypad`, `NavBar`, `PaidOverlay` y `QrDisplay`. `app/manifest.ts` ahora usa theme_color negro.
+- `package.json` y `package-lock.json`: se agregaron `@fontsource/ibm-plex-sans` y `@fontsource/ibm-plex-mono` y se quitó `geist`. **Hay que correr `npm install` antes de `npm run dev`.**
+- Verificado en la nube: `typecheck` ✅, `lint` ✅, `npm test` 19/19 ✅, `next build` ✅. Se tomaron capturas con Playwright de todas las pantallas en los dos temas, con las APIs simuladas. Se comprobó que el interruptor cambia el tema y lo guarda, y que un error al cobrar muestra la X roja.
+- Falta probar en celulares reales y en producción (con datos reales de pey).
 
 ### 2026-12-08 (mar, 14:35) — Mejoras al modo bocina y a la voz
 - `app/bocina/page.tsx`: al activar muestra **"Vendido hoy"** (total y número de pagos del día, leídos de `/api/corte`) y la lista de pagos de hoy; si no hay, un mensaje de estado vacío. Indicador "Escuchando pagos…" con un punto verde animado. Arranque en orden (último pago → resumen del día → escuchar) y deduplicación por `transactionId`, para que un pago no se sume dos veces.

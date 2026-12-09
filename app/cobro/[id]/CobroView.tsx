@@ -2,9 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
+import { AppHeader } from "@/components/AppHeader";
 import { Countdown } from "@/components/Countdown";
+import { ArrowRightIcon, HourglassIcon, PhoneIcon } from "@/components/icons";
 import { PaidOverlay } from "@/components/PaidOverlay";
 import { QrDisplay } from "@/components/QrDisplay";
+import { ErrorNote, StatusIcon } from "@/components/StatusIcon";
 import { formatMXN, spokenAmount } from "@/lib/money";
 import { announce } from "@/lib/speech";
 
@@ -35,7 +38,7 @@ export function CobroView({ params }: { params: Promise<{ id: string }> }) {
     async function tick() {
       try {
         const res = await fetch(`/api/charges/${id}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(res.status === 404 ? "Ese cobro no existe" : "Sin conexión con el servidor");
+        if (!res.ok) throw new Error(res.status === 404 ? "Ese cobro no existe." : "Sin conexión con el servidor.");
         const data = (await res.json()) as ChargeState;
         if (stop) return;
         setCharge(data);
@@ -59,8 +62,29 @@ export function CobroView({ params }: { params: Promise<{ id: string }> }) {
     };
   }, [id]);
 
+  const subtitle = charge?.kind === "pn" ? "Cobro al celular" : "Cobro con código QR";
+  const goHome = () => router.push("/");
+
+  // Cargando, o el cobro no se pudo leer.
   if (!charge) {
-    return <p className="p-8 text-center text-xl">{error ?? "Cargando cobro…"}</p>;
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
+        <AppHeader subtitle="Cobro" />
+        <section className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+          {error ? (
+            <>
+              <StatusIcon kind="bad" size={72} />
+              <p className="text-xl font-bold">{error}</p>
+              <button onClick={goHome} className="border border-ink px-6 py-3 font-mono text-sm uppercase tracking-wider">
+                Volver a cobrar
+              </button>
+            </>
+          ) : (
+            <p className="label">Cargando cobro…</p>
+          )}
+        </section>
+      </main>
+    );
   }
 
   if (charge.status === "paid") {
@@ -68,50 +92,100 @@ export function CobroView({ params }: { params: Promise<{ id: string }> }) {
       <PaidOverlay
         amountCents={charge.payment?.amountCents ?? charge.amountCents}
         trackingKey={charge.payment?.trackingKey}
-        onClose={() => router.push("/")}
+        paidAt={charge.payment?.paidAt}
+        onClose={goHome}
       />
     );
   }
 
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 bg-white px-4 py-8 text-black">
-      <p className="text-5xl font-bold tabular-nums">{formatMXN(charge.amountCents)}</p>
+  // Venció sin pago: mismo lenguaje que "pagado", pero con X roja.
+  if (charge.status === "expired") {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-6 pt-5">
+        <AppHeader subtitle={subtitle} />
+        <section className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
+          <StatusIcon kind="bad" size={96} />
+          <p className="text-lg font-bold text-bad">SIN PAGO</p>
+          <p className="amount mt-2 text-5xl">COBRO VENCIDO</p>
+          <p className="amount text-5xl text-muted line-through decoration-2">{formatMXN(charge.amountCents)}</p>
+          <p className="mt-2 max-w-xs text-lg text-muted">El cliente no pagó a tiempo. Genera un cobro nuevo.</p>
+        </section>
+        <button
+          onClick={goHome}
+          className="flex items-center justify-center gap-3 bg-ink py-5 text-xl font-bold uppercase tracking-wide text-paper"
+        >
+          Nuevo cobro <ArrowRightIcon size={22} />
+        </button>
+      </main>
+    );
+  }
 
-      {charge.status === "expired" ? (
-        <>
-          <p className="text-2xl font-semibold text-red-600">El cobro venció sin pago</p>
-          <button
-            onClick={() => router.push("/")}
-            className="rounded-2xl bg-green-600 px-10 py-4 text-2xl font-bold text-white"
-          >
-            Generar nuevo cobro
-          </button>
-        </>
+  // Pendiente: QR o push esperando el pago.
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-6 pt-5">
+      <AppHeader subtitle={subtitle} />
+
+      <section className="flex flex-col items-center gap-2 py-6">
+        <p className="label">Monto a cobrar</p>
+        <p className="amount text-7xl">{formatMXN(charge.amountCents)}</p>
+        <p className="label mt-1">
+          {charge.kind === "qr" ? "Muestra este código al cliente" : "Solicitud enviada al celular"}
+        </p>
+      </section>
+
+      {charge.kind === "qr" && charge.qrString ? (
+        <div className="flex justify-center">
+          <div className="qr-frame">
+            <span className="qr-corners" aria-hidden />
+            {/* El QR siempre va negro sobre blanco (así lo leen los bancos), también en modo oscuro. */}
+            <QrDisplay value={charge.qrString} size={260} />
+          </div>
+        </div>
       ) : (
-        <>
-          {charge.kind === "qr" && charge.qrString ? (
+        <div className="flex flex-col items-center gap-4 border border-line px-5 py-8 text-center">
+          <PhoneIcon size={44} />
+          <p className="text-xl">
+            Celular terminación <span className="font-mono font-bold">{charge.phoneLast4}</span>
+          </p>
+          <p className="text-muted">Pide al cliente que apruebe el cobro en su app bancaria.</p>
+        </div>
+      )}
+
+      <div className="mt-5 border border-ink px-4 py-3 text-center">
+        <p className="flex items-center justify-center gap-2 font-mono text-base font-medium uppercase tracking-wider">
+          <HourglassIcon size={18} />
+          {charge.expiresAt ? (
             <>
-              <QrDisplay value={charge.qrString} size={320} />
-              <p className="text-xl">Escanea con la app de tu banco (CoDi®)</p>
+              Vence en <Countdown until={charge.expiresAt} /> min
             </>
           ) : (
-            <p className="max-w-xs text-center text-2xl">
-              Enviamos la solicitud al celular terminación <b>{charge.phoneLast4}</b>. Pide al cliente que la apruebe en
-              su app bancaria.
-            </p>
+            "Esperando el pago"
           )}
-          {charge.expiresAt && (
-            <p className="text-lg text-neutral-600">
-              Vence en <Countdown until={charge.expiresAt} />
-            </p>
-          )}
-          <p className="animate-pulse text-lg text-neutral-500">Esperando el pago…</p>
-          <button onClick={() => router.push("/")} className="text-lg underline">
-            Cancelar
-          </button>
-        </>
+        </p>
+        <p className="label mt-1">
+          {charge.kind === "qr" ? "Escanea con CoDi o banca móvil" : "Se aprueba desde la app del banco"}
+        </p>
+      </div>
+
+      <p className="mt-4 flex items-center justify-center gap-2 font-mono text-sm uppercase tracking-wider text-muted">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-ink" aria-hidden />
+        Esperando el pago…
+      </p>
+
+      {error && (
+        <div className="mt-3 flex justify-center">
+          <ErrorNote>{error}</ErrorNote>
+        </div>
       )}
-      {error && <p className="text-red-600">{error}</p>}
+
+      <div className="mt-auto pt-6">
+        <button
+          onClick={goHome}
+          className="w-full border border-ink py-4 font-mono text-base font-medium uppercase tracking-wider"
+        >
+          Cancelar cobro
+        </button>
+      </div>
     </main>
   );
 }

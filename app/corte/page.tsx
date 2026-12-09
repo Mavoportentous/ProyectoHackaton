@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AppHeader } from "@/components/AppHeader";
 import { NavBar } from "@/components/NavBar";
+import { ErrorNote } from "@/components/StatusIcon";
 import { formatMXN } from "@/lib/money";
 
 type Corte = {
@@ -14,6 +16,7 @@ type Corte = {
 export default function CortePage() {
   const [corte, setCorte] = useState<Corte | null>(null);
   const [syncing, setSyncing] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Primero concilia con pey (por si se perdió algún webhook) y luego carga el corte.
@@ -21,43 +24,65 @@ export default function CortePage() {
       .catch(() => null)
       .finally(async () => {
         setSyncing(false);
-        const res = await fetch("/api/corte", { cache: "no-store" });
-        if (res.ok) setCorte(await res.json());
+        try {
+          const res = await fetch("/api/corte", { cache: "no-store" });
+          if (!res.ok) throw new Error();
+          setCorte(await res.json());
+        } catch {
+          setError("No se pudo cargar el corte. Revisa tu conexión e inténtalo de nuevo.");
+        }
       });
   }, []);
 
+  const hora = (iso: string) =>
+    new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
   return (
-    <main className="flex flex-1 flex-col items-center gap-5 px-4 pt-8">
-      <h1 className="text-3xl font-bold">Corte del día</h1>
-      {syncing && <p className="text-neutral-500">Revisando pagos con pey…</p>}
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
+      <AppHeader subtitle={corte ? `Corte del día · ${corte.date}` : "Corte del día"} />
+
+      {syncing && <p className="label mt-6 text-center">Revisando pagos con pey…</p>}
+
+      {error && (
+        <div className="mt-6 flex justify-center">
+          <ErrorNote>{error}</ErrorNote>
+        </div>
+      )}
+
       {corte && (
         <>
-          <p className="text-lg text-neutral-500">{corte.date}</p>
-          <p className="text-5xl font-bold tabular-nums">{formatMXN(corte.totalCents)}</p>
-          <p className="text-lg">
-            {corte.count} {corte.count === 1 ? "cobro" : "cobros"}
-          </p>
-          <a href={`/api/corte?date=${corte.date}&format=csv`} className="rounded-xl border px-5 py-2 text-lg">
+          <section className="mt-5 border border-ink px-4 py-5 text-center">
+            <p className="label">Total cobrado</p>
+            <p className="amount mt-2 text-6xl">{formatMXN(corte.totalCents)}</p>
+            <p className="label mt-2">
+              {corte.count} {corte.count === 1 ? "cobro" : "cobros"}
+            </p>
+          </section>
+
+          <a
+            href={`/api/corte?date=${corte.date}&format=csv`}
+            className="mt-3 border border-ink py-3 text-center font-mono text-sm font-medium uppercase tracking-wider"
+          >
             Descargar CSV
           </a>
-          <ul className="w-full max-w-md divide-y divide-neutral-200 dark:divide-neutral-800">
-            {corte.items.map((it) => (
-              <li key={it.transactionId} className="flex items-center justify-between gap-3 py-3">
-                <span className="tabular-nums text-lg">
-                  {new Date(it.paidAt).toLocaleTimeString("es-MX", {
-                    timeZone: "America/Mexico_City",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
-                <span className="truncate font-mono text-xs text-neutral-500">{it.trackingKey ?? "—"}</span>
-                <span className="text-xl font-bold tabular-nums">{formatMXN(it.amountCents)}</span>
-              </li>
-            ))}
-          </ul>
+
+          {corte.items.length === 0 ? (
+            <p className="mt-8 text-center text-lg text-muted">Todavía no hay cobros hoy.</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-line border-y border-line">
+              {corte.items.map((it) => (
+                <li key={it.transactionId} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 py-3">
+                  <span className="font-mono text-base tabular-nums text-muted">{hora(it.paidAt)}</span>
+                  <span className="truncate font-mono text-xs text-muted">{it.trackingKey ?? "—"}</span>
+                  <span className="amount text-2xl">{formatMXN(it.amountCents)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
-      <div className="mt-auto w-full">
+
+      <div className="mt-auto pt-6">
         <NavBar />
       </div>
     </main>

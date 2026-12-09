@@ -1,10 +1,13 @@
 "use client";
 
+import { BackspaceIcon } from "@/components/icons";
+
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "back"] as const;
 
+/** Teclado en retícula con líneas finas, como en la propuesta editorial. */
 export function Keypad({ onKey, disabled }: { onKey: (key: string) => void; disabled?: boolean }) {
   return (
-    <div className="grid grid-cols-3 gap-3 w-full max-w-sm">
+    <div className="grid w-full grid-cols-3 border-l border-t border-line">
       {KEYS.map((k) => (
         <button
           key={k}
@@ -12,9 +15,9 @@ export function Keypad({ onKey, disabled }: { onKey: (key: string) => void; disa
           disabled={disabled}
           onClick={() => onKey(k)}
           aria-label={k === "back" ? "Borrar" : k}
-          className="h-16 rounded-2xl bg-neutral-100 text-3xl font-semibold text-neutral-900 active:bg-neutral-300 disabled:opacity-40 dark:bg-neutral-800 dark:text-neutral-50 dark:active:bg-neutral-700"
+          className="flex h-16 items-center justify-center border-b border-r border-line text-3xl font-medium tabular-nums active:bg-ink active:text-paper disabled:opacity-40"
         >
-          {k === "back" ? "⌫" : k}
+          {k === "back" ? <BackspaceIcon size={26} /> : k}
         </button>
       ))}
     </div>
