@@ -135,7 +135,7 @@ export function CobroView({ params }: { params: Promise<{ id: string }> }) {
 
       {charge.kind === "qr" && charge.qrString ? (
         <div className="flex justify-center">
-          <div className="qr-frame">
+          <div className="qr-frame w-full" style={{ maxWidth: 288 }}>
             <span className="qr-corners" aria-hidden />
             {/* El QR siempre va negro sobre blanco (así lo leen los bancos), también en modo oscuro. */}
             <QrDisplay value={charge.qrString} size={260} />

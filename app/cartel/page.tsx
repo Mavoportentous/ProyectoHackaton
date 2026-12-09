@@ -69,7 +69,7 @@ export default function CartelPage() {
           <section className="mt-5 flex flex-col items-center gap-4 border-4 border-black bg-white px-6 py-8 text-center text-black">
             <p className="font-mono text-xs uppercase tracking-[0.2em]">Pagos con CoDi®</p>
             <p className="amount text-5xl">AQUÍ ACEPTAMOS CoDi</p>
-            <div className="border-y border-black/30 py-4">
+            <div className="flex w-full justify-center border-y border-black/30 py-4">
               <QrDisplay value={qr.qrString} size={300} />
             </div>
             <p className="max-w-xs text-lg">Escanea con la app de tu banco y escribe el monto de tu compra.</p>

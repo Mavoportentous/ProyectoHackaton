@@ -42,8 +42,11 @@ function applyTheme(next: Theme) {
 export function ThemeToggle() {
   const theme = useSyncExternalStore<Theme | null>(subscribe, getTheme, getServerTheme);
 
-  const btn = (value: Theme, label: string, Icon: typeof SunIcon) => {
+  // Colores fijos en los dos temas: el sol es contorno negro sobre blanco y la luna es blanca sobre negro.
+  // El botón activo se ve completo; el inactivo, atenuado.
+  const btn = (value: Theme, label: string) => {
     const active = theme === value;
+    const isSun = value === "light";
     return (
       <button
         type="button"
@@ -51,17 +54,20 @@ export function ThemeToggle() {
         aria-pressed={active}
         aria-label={label}
         title={label}
-        className={`flex h-8 w-8 items-center justify-center ${active ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+        className={`flex h-8 w-9 items-center justify-center transition-opacity ${
+          isSun ? "bg-white text-black" : "bg-black text-white"
+        } ${active ? "opacity-100" : "opacity-35 hover:opacity-70"}`}
       >
-        <Icon size={16} />
+        {isSun ? <SunIcon size={17} strokeWidth={2} /> : <MoonIcon size={16} fill="currentColor" strokeWidth={1.5} />}
       </button>
     );
   };
 
   return (
     <div className="flex border border-ink print:hidden" role="group" aria-label="Tema">
-      {btn("light", "Modo claro", SunIcon)}
-      {btn("dark", "Modo oscuro", MoonIcon)}
+      {btn("light", "Modo claro")}
+      <span className="w-px bg-ink" aria-hidden />
+      {btn("dark", "Modo oscuro")}
     </div>
   );
 }

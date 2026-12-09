@@ -5,7 +5,7 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 
 ---
 
-## Estado actual (actualizado: mar 8 dic 2026, 18:45)
+## Estado actual (actualizado: mié 9 dic 2026, 00:10)
 
 | Área | Estado |
 |---|---|
@@ -26,7 +26,7 @@ Las entradas nuevas van arriba en la bitácora. Horas en CDMX (UTC−6).
 
 ### Siguiente paso
 1. ~~Commit y push de lo del mar 8 por la tarde~~ ✅ (mar 8, ~15:30; Miguel confirma que todo funciona en producción).
-2. **Nuevo diseño (mar 8, 18:45, ver bitácora):** correr `npm install` (cambiaron las dependencias), probar en local, y luego commit y push. Revisar en el celular los dos temas y la pantalla de pagado.
+2. ~~Nuevo diseño: npm install, commit y push~~ ✅ (mar 8 por la noche). **Pendiente:** commit y push del arreglo del QR en móvil y del nuevo interruptor (mié 9, 00:10); luego revisar en el celular el cartel, la pantalla de QR y un cobro real de $0.01.
 3. **Mié 9 — pulido restante:** íconos PNG 192/512 para la PWA, `public/sounds/caja.mp3`; probar en celulares reales (voz, vibración, Wake Lock). Opcional: verificación anti-capturas.
 4. **Preparar la demo para el jurado:** decidir el PIN de prueba que irá en la entrega (la app cobra de verdad: los jueces pagarían a la cuenta de Miguel).
 5. **Textos de la entrega:** descripción (≤500 palabras, con cómo usa el API de pey), instrucciones de prueba (≤1,000 palabras), declaración de componentes previos y de terceros, lista de integrantes (solo Miguel). Decidir si el repo de GitHub se comparte público (revisar que no tenga secretos).
@@ -115,6 +115,13 @@ npm run db:studio    # explorar la BD
 ---
 
 ## Bitácora de cambios
+
+### 2026-12-09 (mié, 00:10) — QR deformado en móvil e interruptor de tema
+- Miguel ya había hecho commit y push del nuevo diseño ("feat: enhance UI and functionality across various components"). Al probarlo en su celular, **el QR del cartel salía deformado** (más alto que ancho).
+- **Causa:** `QRCode.toCanvas` fija el ancho y el alto del `<canvas>` en píxeles; con `max-width: 100%` el ancho se encogía en pantallas angostas pero el alto no.
+- **Arreglo:** `components/QrDisplay.tsx` ahora genera una imagen (`toDataURL`, a doble resolución) dentro de un contenedor cuadrado `w-full` con `maxWidth = size`, y la imagen va con `h-auto`. El cartel y la pantalla de QR (`app/cartel/page.tsx`, `app/cobro/[id]/CobroView.tsx`) dan ancho completo al contenedor. Medido con Playwright a 360 y 412 px: el QR queda cuadrado (264×264, 300×300 y 260×260).
+- **Interruptor de tema** (`components/ThemeToggle.tsx`): ahora tiene colores fijos en los dos temas, como pidió Miguel. **El sol va en contorno negro sobre fondo blanco y la luna en blanco (rellena) sobre fondo negro**, con una línea divisoria. El activo se ve completo y el inactivo atenuado.
+- Verificado: typecheck, lint, 19/19 pruebas y build ✅. Falta commit y push.
 
 ### 2026-12-08 (mar, 18:45) — Nuevo diseño editorial B/N con modo claro y oscuro
 - **Proceso:** Miguel pidió primero ejercicios visuales. Claude manejó Gemini Desktop en su computadora y generó 3 propuestas (tiendita mexicana, editorial B/N y fintech oscura), luego 2 variantes de la editorial (ticket de caja y suizo invertido). **Miguel eligió el suizo invertido** y pidió modo claro y oscuro con interruptor. También pidió: **palomita verde para pagado y X roja para vencido o error.**
