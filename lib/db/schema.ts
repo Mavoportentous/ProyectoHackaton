@@ -45,5 +45,15 @@ export const webhookEvents = pgTable("webhook_events", {
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Intentos fallidos de login por IP (clave "ip:<ip>") y en total (clave "global").
+ * Ver lib/rate-limit.ts, que también la crea si no existe.
+ */
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  failures: integer("failures").notNull().default(0),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Charge = typeof charges.$inferSelect;
 export type Payment = typeof payments.$inferSelect;

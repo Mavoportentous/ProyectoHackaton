@@ -27,7 +27,16 @@ export default function LoginPage() {
         router.refresh();
         return;
       }
-      setError("PIN incorrecto. Inténtalo de nuevo.");
+      const data = (await res.json().catch(() => ({}))) as { error?: string; attemptsLeft?: number };
+      if (res.status === 429) {
+        setError(data.error ?? "Demasiados intentos. Espera unos minutos.");
+      } else if (typeof data.attemptsLeft === "number" && data.attemptsLeft <= 2) {
+        setError(
+          `PIN incorrecto. ${data.attemptsLeft === 1 ? "Te queda 1 intento" : `Te quedan ${data.attemptsLeft} intentos`} antes de esperar 15 min.`,
+        );
+      } else {
+        setError("PIN incorrecto. Inténtalo de nuevo.");
+      }
     } catch {
       setError("Sin conexión con el servidor.");
     }
