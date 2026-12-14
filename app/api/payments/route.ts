@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { payments } from "@/lib/db/schema";
 
 /**
- * Pagos nuevos para el modo bocina.
+ * Pagos nuevos para "Escuchar pagos" (<ListenProvider>).
  * GET /api/payments?after=<id>  → pagos con id mayor.
  * Sin `after` devuelve solo el último id, para empezar a escuchar desde "ahora".
  */

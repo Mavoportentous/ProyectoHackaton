@@ -6,6 +6,7 @@ import "@fontsource/ibm-plex-mono/latin-700.css";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-700.css";
+import { ListenProvider } from "@/components/ListenProvider";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import "./globals.css";
 
@@ -35,7 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {/* La escucha de pagos vive aquí: sigue encendida al cambiar de pantalla. */}
+        <ListenProvider>{children}</ListenProvider>
+      </body>
     </html>
   );
 }

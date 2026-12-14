@@ -60,6 +60,28 @@ export const SpeakerIcon = (p: P) => (
   </Svg>
 );
 
+export const SpeakerOffIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" />
+    <path d="M16 9l5 6M21 9l-5 6" />
+  </Svg>
+);
+
+export const PrinterIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 9V3h12v6" />
+    <rect x="3" y="9" width="18" height="8" rx="1" />
+    <path d="M7 14h10v7H7z" />
+  </Svg>
+);
+
+export const ScanIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
+    <path d="M7 12h10" />
+  </Svg>
+);
+
 export const BackspaceIcon = (p: P) => (
   <Svg {...p}>
     <path d="M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />

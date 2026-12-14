@@ -34,7 +34,12 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/charges/[id
     phoneLast4: charge.phone,
     expiresAt: charge.expiresAt?.toISOString() ?? null,
     payment: payment
-      ? { amountCents: payment.amountCents, trackingKey: payment.trackingKey, paidAt: payment.paidAt.toISOString() }
+      ? {
+          transactionId: payment.transactionId,
+          amountCents: payment.amountCents,
+          trackingKey: payment.trackingKey,
+          paidAt: payment.paidAt.toISOString(),
+        }
       : null,
   });
 }

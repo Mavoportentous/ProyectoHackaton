@@ -45,7 +45,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
-      <AppHeader subtitle="Acceso al negocio" />
+      <AppHeader subtitle="Acceso al negocio" showListen={false} />
       <section className="flex flex-1 flex-col justify-center gap-6 py-10">
         <div className="text-center">
           <p className="amount text-5xl">HOLA</p>

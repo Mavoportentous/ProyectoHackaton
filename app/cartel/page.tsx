@@ -2,12 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
-import { ArrowRightIcon } from "@/components/icons";
+import { ArrowRightIcon, PrinterIcon, ScanIcon, SpeakerIcon } from "@/components/icons";
 import { NavBar } from "@/components/NavBar";
 import { QrDisplay } from "@/components/QrDisplay";
 import { ErrorNote } from "@/components/StatusIcon";
 
-/** QR fijo de monto libre para pegar en el mostrador. Cada pago se anuncia en el modo bocina. */
+const STEPS = [
+  { icon: <PrinterIcon size={28} />, text: "Imprímelo una vez y pégalo en tu mostrador. No hace falta tablet ni pasarle tu celular a nadie." },
+  { icon: <ScanIcon size={28} />, text: "Tu cliente lo escanea con la app de su banco y escribe el monto de su compra." },
+  { icon: <SpeakerIcon size={28} />, text: "Tu celular dice “Recibiste…” (con Escuchar pagos encendido). Revisa que el monto coincida y entrega." },
+];
+
+/** QR fijo de monto libre para pegar en el mostrador. Cada pago se anuncia con "Escuchar pagos". */
 export default function CartelPage() {
   const [qr, setQr] = useState<{ id: string; qrString: string | null } | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -40,12 +46,25 @@ export default function CartelPage() {
         <AppHeader subtitle="Cartel de mostrador · QR fijo" />
       </div>
 
+      <section className="mt-4 print:hidden" aria-label="Cómo funciona el cartel">
+        <p className="label">Cómo funciona</p>
+        <ol className="mt-2 divide-y divide-line border-y border-line">
+          {STEPS.map((s, i) => (
+            <li key={i} className="grid grid-cols-[2rem_2rem_1fr] items-center gap-3 py-3">
+              <span className="amount text-3xl">{i + 1}</span>
+              {s.icon}
+              <span className="text-base">{s.text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {qr === undefined && !error && <p className="label mt-6 text-center">Cargando…</p>}
 
       {qr === null && (
         <section className="flex flex-col items-center gap-5 py-10 text-center print:hidden">
           <p className="max-w-xs text-xl">
-            Crea un QR fijo para pegar en tu mostrador. El cliente escribe el monto y la bocina anuncia cada pago.
+            Crea un QR fijo para pegar en tu mostrador. El cliente escribe el monto y tu celular anuncia cada pago.
           </p>
           <button
             onClick={crear}
@@ -76,9 +95,9 @@ export default function CartelPage() {
           </section>
           <button
             onClick={() => window.print()}
-            className="mt-3 border border-ink py-3 font-mono text-sm font-medium uppercase tracking-wider print:hidden"
+            className="mt-4 flex items-center justify-center gap-3 bg-ink py-5 text-xl font-bold uppercase tracking-wide text-paper print:hidden"
           >
-            Imprimir cartel
+            <PrinterIcon size={22} /> Imprimir cartel
           </button>
         </>
       )}

@@ -9,6 +9,7 @@ import { PaidOverlay } from "@/components/PaidOverlay";
 import { QrDisplay } from "@/components/QrDisplay";
 import { ErrorNote, StatusIcon } from "@/components/StatusIcon";
 import { formatMXN, spokenAmount } from "@/lib/money";
+import { markAnnounced } from "@/lib/announced";
 import { announce } from "@/lib/speech";
 
 type ChargeState = {
@@ -19,7 +20,7 @@ type ChargeState = {
   qrString: string | null;
   phoneLast4: string | null;
   expiresAt: string | null;
-  payment: { amountCents: number; trackingKey: string | null; paidAt: string } | null;
+  payment: { transactionId: string; amountCents: number; trackingKey: string | null; paidAt: string } | null;
 };
 
 const POLL_MS = 2000;
@@ -45,8 +46,9 @@ export function CobroView({ params }: { params: Promise<{ id: string }> }) {
         setError(null);
         if (data.status === "paid" && !announced.current) {
           announced.current = true;
-          // Solo se anuncia lo que pey confirmó.
-          announce(`Recibiste ${spokenAmount(data.payment?.amountCents ?? data.amountCents)}`);
+          // Solo se anuncia lo que pey confirmó, y una sola vez: si la escucha global ya lo dijo, aquí no se repite.
+          const tx = data.payment?.transactionId ?? `charge:${data.id}`;
+          if (markAnnounced(tx)) announce(`Recibiste ${spokenAmount(data.payment?.amountCents ?? data.amountCents)}`);
         }
         if (data.status !== "pending") return; // deja de consultar
       } catch (e) {
@@ -63,7 +65,8 @@ export function CobroView({ params }: { params: Promise<{ id: string }> }) {
   }, [id]);
 
   const subtitle = charge?.kind === "pn" ? "Cobro al celular" : "Cobro con código QR";
-  const goHome = () => router.push("/");
+  // replace (no push): así "atrás" no regresa a este QR después de cobrar o cancelar.
+  const goHome = () => router.replace("/");
 
   // Cargando, o el cobro no se pudo leer.
   if (!charge) {
@@ -129,7 +132,7 @@ export function CobroView({ params }: { params: Promise<{ id: string }> }) {
         <p className="label">Monto a cobrar</p>
         <p className="amount text-7xl">{formatMXN(charge.amountCents)}</p>
         <p className="label mt-1">
-          {charge.kind === "qr" ? "Muestra este código al cliente" : "Solicitud enviada al celular"}
+          {charge.kind === "qr" ? "Voltea el celular hacia el cliente" : "Solicitud enviada al celular"}
         </p>
       </section>
 

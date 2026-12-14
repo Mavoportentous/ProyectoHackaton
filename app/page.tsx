@@ -1,14 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { ArrowRightIcon } from "@/components/icons";
 import { Keypad } from "@/components/Keypad";
 import { NavBar } from "@/components/NavBar";
+import { ONBOARDED_STORAGE_KEY, Onboarding } from "@/components/Onboarding";
 import { ErrorNote } from "@/components/StatusIcon";
 import { formatMXN, keypadPress } from "@/lib/money";
 import { unlockSpeech } from "@/lib/speech";
+
+const noSubscribe = () => () => {};
+function readOnboarded(): boolean {
+  try {
+    return localStorage.getItem(ONBOARDED_STORAGE_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
 
 export default function CobrarPage() {
   const router = useRouter();
@@ -17,6 +27,15 @@ export default function CobrarPage() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Primer uso: bienvenida con tres tarjetas (se puede volver a ver con "¿Cómo funciona?").
+  const onboarded = useSyncExternalStore(noSubscribe, readOnboarded, () => true);
+  const [introOpen, setIntroOpen] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const showIntro = introOpen || (!onboarded && !introDone);
+  const setShowIntro = (open: boolean) => {
+    setIntroOpen(open);
+    if (!open) setIntroDone(true);
+  };
 
   async function cobrar() {
     if (busy || cents < 1) return;
@@ -49,7 +68,18 @@ export default function CobrarPage() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
       <AppHeader subtitle="Caja de cobro por voz · CoDi" />
 
-      <section className="flex flex-col items-center gap-2 py-6">
+      <div className="flex items-center justify-between gap-3 border-b border-line py-2">
+        <p className="text-sm text-muted">Para quien cobra. Tu cliente paga con la app de su banco.</p>
+        <button
+          type="button"
+          onClick={() => setShowIntro(true)}
+          className="shrink-0 font-mono text-xs font-medium uppercase tracking-wider underline underline-offset-4"
+        >
+          ¿Cómo funciona?
+        </button>
+      </div>
+
+      <section className="flex flex-col items-center gap-2 py-5">
         <p className="label">Monto a cobrar</p>
         <p className="amount text-7xl" aria-live="polite">
           {formatMXN(cents)}
@@ -112,6 +142,8 @@ export default function CobrarPage() {
       <div className="mt-auto pt-6">
         <NavBar />
       </div>
+
+      <Onboarding open={showIntro} onClose={() => setShowIntro(false)} />
     </main>
   );
 }

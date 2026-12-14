@@ -2,7 +2,7 @@
 
 // Voz es-MX con Web Speech API.
 // iOS solo permite hablar después de un gesto del usuario: llama a unlockSpeech()
-// dentro de un onClick (botón "Activar bocina" o "Cobrar") antes del primer anuncio.
+// dentro de un gesto (cualquier toque: lo hace <ListenProvider>, "Activar voz" o "Cobrar") antes del primer anuncio.
 
 let unlocked = false;
 let cachedVoice: SpeechSynthesisVoice | null = null;

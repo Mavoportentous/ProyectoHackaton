@@ -35,7 +35,7 @@ export function PaidOverlay({
   return (
     <div role="alert" className="inverse fixed inset-0 z-50 overflow-y-auto bg-paper text-ink">
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-6 pt-5">
-        <AppHeader subtitle="Confirmación de pago" showToggle={false} />
+        <AppHeader subtitle="Confirmación de pago" showToggle={false} showListen={false} />
 
         <section className="flex flex-col items-center gap-3 py-8 text-center">
           <StatusIcon kind="ok" size={96} />
@@ -46,7 +46,7 @@ export function PaidOverlay({
 
         <p className="flex items-center justify-center gap-2 border border-line px-3 py-2 font-mono text-xs uppercase tracking-wider">
           <SpeakerIcon size={16} className="text-live" />
-          Bocina: “Recibiste {amount}”
+          Voz: “Recibiste {amount}”
         </p>
 
         <dl className="mt-4 divide-y divide-line border-y border-line font-mono text-sm">

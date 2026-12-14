@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/", label: "Cobrar" },
-  { href: "/bocina", label: "Bocina" },
+  { href: "/bocina", label: "Escuchar pagos" },
   { href: "/corte", label: "Corte" },
   { href: "/cartel", label: "Cartel" },
 ];
@@ -20,8 +20,10 @@ export function NavBar() {
           <Link
             key={l.href}
             href={l.href}
+            // Las pestañas reemplazan el historial: "atrás" ya no regresa a un QR viejo.
+            replace
             aria-current={active ? "page" : undefined}
-            className={`-mt-px border-t-2 py-4 text-center font-mono text-sm uppercase tracking-wider ${
+            className={`-mt-px flex min-h-14 items-center justify-center border-t-2 px-1 py-2 text-center font-mono text-xs uppercase leading-tight tracking-wider ${
               active ? "border-ink font-medium text-ink" : "border-transparent text-muted"
             }`}
           >
