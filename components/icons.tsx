@@ -82,6 +82,13 @@ export const ScanIcon = (p: P) => (
   </Svg>
 );
 
+export const LogoutIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <path d="M16 17l5-5-5-5M21 12H9" />
+  </Svg>
+);
+
 export const BackspaceIcon = (p: P) => (
   <Svg {...p}>
     <path d="M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />

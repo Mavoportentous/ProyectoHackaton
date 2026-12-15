@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { NavBar } from "@/components/NavBar";
 import { ErrorNote } from "@/components/StatusIcon";
+import { VerifyPayment } from "@/components/VerifyPayment";
 import { formatMXN } from "@/lib/money";
 
 type Corte = {
@@ -18,21 +19,32 @@ export default function CortePage() {
   const [syncing, setSyncing] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    // Primero concilia con pey (por si se perdió algún webhook) y luego carga el corte.
+  // Primero concilia con pey (por si se perdió algún webhook) y luego carga el corte.
+  const load = useCallback(() => {
     fetch("/api/reconcile", { method: "POST" })
       .catch(() => null)
       .finally(async () => {
-        setSyncing(false);
         try {
           const res = await fetch("/api/corte", { cache: "no-store" });
           if (!res.ok) throw new Error();
           setCorte(await res.json());
+          setError(null);
         } catch {
           setError("No se pudo cargar el corte. Revisa tu conexión e inténtalo de nuevo.");
+        } finally {
+          setSyncing(false);
         }
       });
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const refresh = () => {
+    setSyncing(true);
+    load();
+  };
 
   const hora = (iso: string) =>
     new Date(iso).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -41,7 +53,7 @@ export default function CortePage() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5">
       <AppHeader subtitle={corte ? `Corte del día · ${corte.date}` : "Corte del día"} />
 
-      {syncing && <p className="label mt-6 text-center">Revisando pagos con pey…</p>}
+      {syncing && !corte && <p className="label mt-6 text-center">Revisando pagos con pey…</p>}
 
       {error && (
         <div className="mt-6 flex justify-center">
@@ -65,6 +77,8 @@ export default function CortePage() {
           >
             Descargar CSV
           </a>
+
+          <VerifyPayment items={corte.items} onRefresh={refresh} refreshing={syncing} />
 
           {corte.items.length === 0 ? (
             <p className="mt-8 text-center text-lg text-muted">Todavía no hay cobros hoy.</p>
