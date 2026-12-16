@@ -7,6 +7,7 @@ import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-700.css";
 import { ListenProvider } from "@/components/ListenProvider";
+import { UpdateChecker } from "@/components/UpdateChecker";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import "./globals.css";
 
@@ -39,6 +40,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {/* La escucha de pagos vive aquí: sigue encendida al cambiar de pantalla. */}
         <ListenProvider>{children}</ListenProvider>
+        {/* Recarga la PWA abierta cuando se publica una versión nueva. */}
+        <UpdateChecker />
       </body>
     </html>
   );
