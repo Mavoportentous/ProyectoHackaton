@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keypadPress, pesosToCents, spokenAmount } from "@/lib/money";
+import { keypadPress, pesosToCents, phonePress, spokenAmount } from "@/lib/money";
 import { createSessionToken, verifySessionToken } from "@/lib/auth";
 
 describe("money", () => {
@@ -35,5 +35,17 @@ describe("sesión", () => {
     // Cambiar el último carácter por uno distinto (si ya era "A", usar "B"; si no, la prueba fallaba al azar).
     expect(await verifySessionToken(t.slice(0, -1) + (t.endsWith("A") ? "B" : "A"))).toBe(false);
     expect(await verifySessionToken("123.abc")).toBe(false);
+  });
+});
+
+describe("phonePress", () => {
+  it("escribe hasta 10 dígitos y borra", () => {
+    let p = "";
+    for (const k of "551234567890") p = phonePress(p, k);
+    expect(p).toBe("5512345678");
+    expect(phonePress(p, "back")).toBe("551234567");
+    expect(phonePress("55123456", "00")).toBe("5512345600");
+    expect(phonePress("551234567", "00")).toBe("5512345670");
+    expect(phonePress("", "back")).toBe("");
   });
 });

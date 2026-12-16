@@ -33,3 +33,12 @@ export function keypadPress(current: number, key: string): number {
   const next = current * 10 + Number(key);
   return next > 9_999_999 ? current : next;
 }
+
+/** Teclado de la app aplicado al celular del cliente (10 dígitos, sin teclado del sistema). */
+export function phonePress(current: string, key: string): string {
+  if (key === "back") return current.slice(0, -1);
+  if (key === "clear") return "";
+  if (key === "00") return phonePress(phonePress(current, "0"), "0");
+  if (!/^[0-9]$/.test(key) || current.length >= 10) return current;
+  return current + key;
+}
