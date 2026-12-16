@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { ArrowRightIcon } from "@/components/icons";
 import { Keypad } from "@/components/Keypad";
@@ -10,6 +10,9 @@ import { ONBOARDED_STORAGE_KEY, Onboarding } from "@/components/Onboarding";
 import { ErrorNote } from "@/components/StatusIcon";
 import { formatMXN, keypadPress } from "@/lib/money";
 import { unlockSpeech } from "@/lib/speech";
+
+// Tiempo máximo para crear un cobro. El servidor espera a pey hasta 20 s; después se libera el botón.
+const CREATE_TIMEOUT_MS = 30_000;
 
 const noSubscribe = () => () => {};
 function readOnboarded(): boolean {
@@ -37,6 +40,19 @@ export default function CobrarPage() {
     if (!open) setIntroDone(true);
   };
 
+  // Formulario limpio cada vez que se muestra Cobrar. Con Cache Components, Next guarda esta pantalla
+  // oculta (con su estado) al ir a /cobro/[id] y la restaura al volver: antes regresaba con
+  // "Creando cobro…" y el botón bloqueado. React vuelve a correr este efecto en cada regreso.
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- reinicio intencional al volver a la pantalla */
+    setBusy(false);
+    setCents(0);
+    setMode("qr");
+    setPhone("");
+    setError(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
   async function cobrar() {
     if (busy || cents < 1) return;
     unlockSpeech(); // el clic cuenta como gesto: iOS permite hablar después
@@ -47,6 +63,7 @@ export default function CobrarPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: mode, amountCents: cents, phone: mode === "pn" ? phone : undefined }),
+        signal: AbortSignal.timeout(CREATE_TIMEOUT_MS),
       });
       // Un 500 del servidor puede venir sin cuerpo: no asumir que hay JSON.
       const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string; detail?: string };
@@ -56,7 +73,15 @@ export default function CobrarPage() {
       }
       router.push(`/cobro/${data.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
+      // Sin respuesta a tiempo: el cobro pudo crearse en pey. Nunca se reintenta solo.
+      const timedOut = e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError");
+      setError(
+        timedOut
+          ? "No hubo respuesta a tiempo. El cobro pudo haberse creado: antes de volver a cobrar, confirma con el cliente si le llegó."
+          : e instanceof Error
+            ? e.message
+            : "Error",
+      );
       setBusy(false);
     }
   }
